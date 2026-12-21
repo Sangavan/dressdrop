@@ -1,0 +1,11 @@
+{
+  "name": "dressdrop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DressDrop - dress shop web and mobile app",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {}
+}
