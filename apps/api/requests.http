@@ -1,0 +1,56 @@
+@baseUrl = http://localhost:3000/api
+
+### 1. Health check
+GET {{baseUrl}}/health
+
+### 2. List categories
+GET {{baseUrl}}/categories
+
+### 3. Create "Sarees"
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "name": "Sarees"
+}
+
+### 4. Create "Party Wear"
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "name": "Party Wear"
+}
+
+### 5. Create "Kids"
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "name": "Kids"
+}
+
+### 6. ❌ Test: duplicate (should give 409)
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "name": "Sarees"
+}
+
+### 7. ❌ Test: empty name (should give 400)
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "name": ""
+}
+
+### 8. ❌ Test: extra field (should give 400)
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "name": "Office Wear",
+  "isAdmin": true
+}

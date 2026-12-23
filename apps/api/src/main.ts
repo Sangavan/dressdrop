@@ -1,3 +1,5 @@
+import 'dotenv/config';
+import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 
@@ -9,6 +11,15 @@ async function bootstrap() {
 
   // Allow the web and mobile apps to call this API
   app.enableCors();
+
+  // Check every incoming request against its DTO
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
 
   const port = process.env.PORT ?? 3000;
   await app.listen(port);
