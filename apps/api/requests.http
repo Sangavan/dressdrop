@@ -54,3 +54,136 @@ Content-Type: application/json
   "name": "Office Wear",
   "isAdmin": true
 }
+
+###############################################
+#               PRODUCTS                      #
+###############################################
+
+@sareesId = cmxzu0ye40000601pre7raz0l
+@partyWearId = cmxzu0yfu0001601px2f434on
+
+### 9. Create a saree (A101)
+# @name createSaree
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "code": "A101",
+  "name": "Red Silk Saree",
+  "description": "Pure silk with gold border",
+  "price": 8500,
+  "color": "Red",
+  "categoryId": "{{sareesId}}",
+  "stock": [
+    { "size": "FREE", "quantity": 4 }
+  ],
+  "imageUrls": [
+    "https://picsum.photos/seed/a101-1/600/800",
+    "https://picsum.photos/seed/a101-2/600/800"
+  ]
+}
+
+### 10. Create a party frock (A102)
+# @name createFrock
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "code": "A102",
+  "name": "Blue Party Frock",
+  "price": 6000,
+  "color": "Blue",
+  "categoryId": "{{partyWearId}}",
+  "stock": [
+    { "size": "S", "quantity": 2 },
+    { "size": "M", "quantity": 3 },
+    { "size": "L", "quantity": 1 }
+  ],
+  "imageUrls": ["https://picsum.photos/seed/a102/600/800"]
+}
+
+### 11. New Arrivals list (A102 should be FIRST)
+GET {{baseUrl}}/products
+
+### 12. Filter by category
+GET {{baseUrl}}/products?category=sarees
+
+### 13. Search (ignores capitals)
+GET {{baseUrl}}/products?search=FROCK
+
+### 14. Pagination (1 per page, page 2)
+GET {{baseUrl}}/products?limit=1&page=2
+
+### 15. Get one dress (full details)
+GET {{baseUrl}}/products/{{createFrock.response.body.$.id}}
+
+### 16. 🔔 Price drop: 6000 → 4500 (watch the terminal!)
+PATCH {{baseUrl}}/products/{{createFrock.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "price": 4500
+}
+
+### 17. Staff taps size M → sold out
+PATCH {{baseUrl}}/products/{{createFrock.response.body.$.id}}/stock
+Content-Type: application/json
+
+{
+  "size": "M",
+  "quantity": 0
+}
+
+### 18. Add a new size XL (upsert creates it)
+PATCH {{baseUrl}}/products/{{createFrock.response.body.$.id}}/stock
+Content-Type: application/json
+
+{
+  "size": "XL",
+  "quantity": 2
+}
+
+### 19. ❌ Duplicate code (should be 409)
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "code": "A101",
+  "name": "Copy",
+  "price": 1000,
+  "categoryId": "{{sareesId}}",
+  "stock": [{ "size": "M", "quantity": 1 }]
+}
+
+### 20. ❌ Wrong size + negative price (should be 400)
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "code": "A199",
+  "name": "Bad dress",
+  "price": -50,
+  "categoryId": "{{sareesId}}",
+  "stock": [{ "size": "XXXL", "quantity": 1 }]
+}
+
+### 21. ❌ Same size twice (should be 400)
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "code": "A198",
+  "name": "Double size",
+  "price": 2000,
+  "categoryId": "{{sareesId}}",
+  "stock": [
+    { "size": "M", "quantity": 1 },
+    { "size": "M", "quantity": 2 }
+  ]
+}
+
+### 22. Soft delete the saree
+DELETE {{baseUrl}}/products/{{createSaree.response.body.$.id}}
+
+### 23. Get the deleted saree (should be 404)
+GET {{baseUrl}}/products/{{createSaree.response.body.$.id}}

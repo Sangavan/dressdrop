@@ -15,7 +15,7 @@ describe('AppController', () => {
   });
 
   describe('root', () => {
-    it('should return "Hello World!"', () => {
+    it('should return "Welcome to DressDrop API 👗"', () => {
       expect(appController.getHello()).toBe('Welcome to DressDrop API 👗');
     });
   });
