@@ -68,6 +68,7 @@ Content-Type: application/json
 
 @sareesId = cmxzu0ye40000601pre7raz0l
 @partyWearId = cmxzu0yfu0001601px2f434on
+@kidsId = cmxzu0yhn0002601phvpo1wbx
 
 ### 9. Create a saree (A101)
 # @name createSaree
@@ -270,4 +271,92 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
 
 {
   "name": "Office Wear"
+}
+
+###############################################
+#          SAMPLE DRESSES (8.3)               #
+###############################################
+
+### 35. Gold Kanchipuram Saree
+POST {{baseUrl}}/products
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "code": "A103",
+  "name": "Gold Kanchipuram Saree",
+  "price": 18500,
+  "color": "Gold",
+  "categoryId": "{{sareesId}}",
+  "stock": [{ "size": "FREE", "quantity": 2 }],
+  "imageUrls": ["https://picsum.photos/seed/a103/600/800"]
+}
+
+### 36. Pink Kids Frock
+POST {{baseUrl}}/products
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "code": "A104",
+  "name": "Pink Kids Party Frock",
+  "price": 3200,
+  "color": "Pink",
+  "categoryId": "{{kidsId}}",
+  "stock": [
+    { "size": "XS", "quantity": 3 },
+    { "size": "S", "quantity": 2 }
+  ],
+  "imageUrls": ["https://picsum.photos/seed/a104/600/800"]
+}
+
+### 37. Black Evening Gown (will be sold out)
+# @name createGown
+POST {{baseUrl}}/products
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "code": "A105",
+  "name": "Black Evening Gown",
+  "price": 12000,
+  "color": "Black",
+  "categoryId": "{{partyWearId}}",
+  "stock": [{ "size": "M", "quantity": 1 }],
+  "imageUrls": ["https://picsum.photos/seed/a105/600/800"]
+}
+
+### 38. Gown sold out (M → 0)
+PATCH {{baseUrl}}/products/{{createGown.response.body.$.id}}/stock
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "size": "M",
+  "quantity": 0
+}
+
+### 39. Green Cotton Saree (with a price drop)
+# @name createGreen
+POST {{baseUrl}}/products
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "code": "A106",
+  "name": "Green Cotton Saree",
+  "price": 7500,
+  "color": "Green",
+  "categoryId": "{{sareesId}}",
+  "stock": [{ "size": "FREE", "quantity": 5 }],
+  "imageUrls": ["https://picsum.photos/seed/a106/600/800"]
+}
+
+### 40. Price drop 7500 → 5500 (shows -27% badge)
+PATCH {{baseUrl}}/products/{{createGreen.response.body.$.id}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "price": 5500
 }
