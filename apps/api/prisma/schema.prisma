@@ -1,0 +1,138 @@
+// ---------- Prisma setup ----------
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Fixed choice lists ----------
+enum Role {
+  CUSTOMER
+  STAFF
+  OWNER
+}
+
+enum Size {
+  XS
+  S
+  M
+  L
+  XL
+  XXL
+  FREE
+}
+
+enum ReservationStatus {
+  PENDING
+  CAME
+  NO_SHOW
+  CANCELLED
+  EXPIRED
+}
+
+// ---------- Tables ----------
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  avatarUrl String?
+  googleId  String?  @unique
+  role      Role     @default(CUSTOMER)
+  language  String   @default("en")
+  pushToken String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  reservations Reservation[]
+  favorites    Favorite[]
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  slug     String    @unique
+  products Product[]
+}
+
+model Festival {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  date      DateTime
+  bannerUrl String?
+  products  Product[]
+}
+
+model Product {
+  id            String   @id @default(cuid())
+  code          String   @unique // short code staff use, e.g. "A102"
+  name          String
+  description   String?
+  price         Int // in LKR, whole rupees
+  previousPrice Int? // old price, to show "was Rs. 6,000"
+  color         String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  categoryId String
+  category   Category  @relation(fields: [categoryId], references: [id])
+  festivalId String?
+  festival   Festival? @relation(fields: [festivalId], references: [id])
+
+  images       ProductImage[]
+  stock        ProductStock[]
+  reservations Reservation[]
+  favorites    Favorite[]
+
+  @@index([createdAt])
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  url       String
+  position  Int     @default(0)
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model ProductStock {
+  id        String  @id @default(cuid())
+  size      Size
+  quantity  Int     @default(0)
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, size])
+}
+
+model Reservation {
+  id        String            @id @default(cuid())
+  size      Size
+  status    ReservationStatus @default(PENDING)
+  expiresAt DateTime
+  createdAt DateTime          @default(now())
+
+  userId    String
+  user      User    @relation(fields: [userId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@index([status, expiresAt])
+}
+
+model Favorite {
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+}
