@@ -10,6 +10,7 @@
   "scripts": {
     "dev:api": "npm run start:dev -w apps/api",
     "dev:web": "npm run dev -w apps/web",
+    "dev:mobile": "npm run start -w apps/mobile",
     "build:api": "npm run build -w apps/api",
     "build:web": "npm run build -w apps/web",
     "db:up": "docker compose up -d",
@@ -17,5 +18,9 @@
     "db:migrate": "npm exec -w apps/api -- prisma migrate dev",
     "db:generate": "npm exec -w apps/api -- prisma generate",
     "db:studio": "npm exec -w apps/api -- prisma studio"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   }
 }

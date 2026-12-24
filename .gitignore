@@ -8,6 +8,8 @@ build/
 web-build/
 *.tsbuildinfo
 apps/api/src/generated/
+apps/mobile/android/
+apps/mobile/ios/
 
 # Environment variables (secrets!)
 .env
