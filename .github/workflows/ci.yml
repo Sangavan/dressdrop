@@ -79,3 +79,75 @@ jobs:
 
       - name: 🏗️ Build
         run: npm run build -w apps/web
+
+  # =========================================
+  # Job 3: Check the mobile app 📱
+  # =========================================
+  mobile:
+    name: Mobile (types · lint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: 📥 Download the code
+        uses: actions/checkout@v5
+
+      - name: 🟢 Install Node.js 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 📦 Install mobile packages
+        run: npm ci -w apps/mobile
+
+      - name: 🧾 Create Expo type file
+        working-directory: apps/mobile
+        run: echo '/// <reference types="expo/types" />' > expo-env.d.ts
+
+      - name: 🔤 TypeScript check
+        working-directory: apps/mobile
+        run: npx tsc --noEmit
+
+      - name: 🔍 Lint
+        run: npm run lint -w apps/mobile
+
+  # =========================================
+  # Job 4: Build the API Docker image 🐳
+  # (only after the API job passes)
+  # =========================================
+  docker:
+    name: Docker image (build · secret check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [api]
+
+    steps:
+      - name: 📥 Download the code
+        uses: actions/checkout@v5
+
+      - name: 🧰 Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: 🐳 Build the API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          target: runtime
+          push: false
+          load: true
+          tags: dressdrop-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: 🔒 Check no .env files are inside the image
+        run: |
+          FOUND=$(docker run --rm --entrypoint sh dressdrop-api:ci -c \
+            "find / -path /proc -prune -o \( -name '.env' -o -name '.env.docker' \) -print 2>/dev/null")
+          if [ -n "$FOUND" ]; then
+            echo "❌ Secret files found in the image:"
+            echo "$FOUND"
+            exit 1
+          fi
+          echo "✅ No .env files in the image"
