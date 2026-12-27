@@ -61,7 +61,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
         <div className="flex items-baseline gap-2">
           <span className="text-lg font-bold text-rose-600">
-            {formatPrice(product.price)}
+            {formatPrice(product.prise)}
           </span>
           {discount && product.previousPrice ? (
             <span className="text-sm text-gray-400 line-through">
