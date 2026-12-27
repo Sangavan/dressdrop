@@ -27,5 +27,51 @@ services:
       db:
         condition: service_healthy
 
+  # ---------- Migrations (runs once, then exits) ----------
+  migrate:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: build
+    image: dressdrop-api-migrate
+    container_name: dressdrop-migrate
+    env_file:
+      - apps/api/.env.docker
+    command: ["npx", "prisma", "migrate", "deploy"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  # ---------- NestJS API ----------
+  api:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: runtime
+    image: dressdrop-api
+    container_name: dressdrop-api
+    restart: unless-stopped
+    # A tiny helper runs as PID 1 and passes signals (stop / kill) to Node.
+    # Without it, Node as PID 1 ignores them: no clean stop, no auto-restart test.
+    init: true
+    env_file:
+      - apps/api/.env.docker
+    ports:
+      - "3001:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
 volumes:
   dressdrop_pgdata:

@@ -17,7 +17,10 @@
     "db:down": "docker compose down",
     "db:migrate": "npm exec -w apps/api -- prisma migrate dev",
     "db:generate": "npm exec -w apps/api -- prisma generate",
-    "db:studio": "npm exec -w apps/api -- prisma studio"
+    "db:studio": "npm exec -w apps/api -- prisma studio",
+    "stack:up": "docker compose --profile full up -d --build",
+    "stack:down": "docker compose --profile full down",
+    "stack:logs": "docker compose --profile full logs -f api migrate"
   },
   "overrides": {
     "react": "19.3.0",

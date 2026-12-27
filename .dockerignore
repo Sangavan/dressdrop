@@ -1,0 +1,26 @@
+# Dependencies & build output (rebuilt inside Docker)
+**/node_modules
+**/dist
+*.tsbuildinfo
+**/*.tsbuildinfo
+apps/api/src/generated
+
+# Secrets: NEVER put .env files in an image
+**/.env
+**/.env.*
+!**/.env.example
+
+# Git & editor
+.git
+.vscode
+
+# Web & mobile code is not needed for the API image.
+# Only their package.json files are kept (npm needs them, see the Dockerfile).
+apps/web/*
+!apps/web/package.json
+apps/mobile/*
+!apps/mobile/package.json
+
+# Logs & tests
+*.log
+coverage
