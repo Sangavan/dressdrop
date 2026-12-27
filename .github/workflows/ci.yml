@@ -1,0 +1,81 @@
+name: CI
+
+# ---------- WHEN to run ----------
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# If you push twice quickly, cancel the older run (saves time)
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# The robot can only READ the code (safer)
+permissions:
+  contents: read
+
+jobs:
+  # =========================================
+  # Job 1: Check the API 🛠️
+  # =========================================
+  api:
+    name: API (lint · test · build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: 📥 Download the code
+        uses: actions/checkout@v5
+
+      - name: 🟢 Install Node.js 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 📦 Install API packages
+        run: npm ci -w apps/api
+
+      - name: 🧬 Generate Prisma client
+        working-directory: apps/api
+        run: npx prisma generate
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+
+      - name: 🔍 Lint
+        run: npm run lint -w apps/api
+
+      - name: 🧪 Unit tests
+        run: npm test -w apps/api
+
+      - name: 🏗️ Build
+        run: npm run build -w apps/api
+
+  # =========================================
+  # Job 2: Check the website 🌐
+  # =========================================
+  web:
+    name: Web (lint · build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: 📥 Download the code
+        uses: actions/checkout@v5
+
+      - name: 🟢 Install Node.js 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 📦 Install web packages
+        run: npm ci -w apps/web
+
+      - name: 🔍 Lint
+        run: npm run lint -w apps/web
+
+      - name: 🏗️ Build
+        run: npm run build -w apps/web
