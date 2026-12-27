@@ -142,9 +142,12 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: 🔒 Check no .env files are inside the image
+        # --user root: only for this check, so find can search EVERY folder
+        # (as the normal "node" user, folders like /root are off-limits,
+        #  find fails with "Permission denied" and could miss a secret there)
         run: |
-          FOUND=$(docker run --rm --entrypoint sh dressdrop-api:ci -c \
-            "find / -path /proc -prune -o \( -name '.env' -o -name '.env.docker' \) -print 2>/dev/null")
+          FOUND=$(docker run --rm --user root --entrypoint sh dressdrop-api:ci -c \
+            "find / -path /proc -prune -o \( -name '.env' -o -name '.env.docker' \) -print")
           if [ -n "$FOUND" ]; then
             echo "❌ Secret files found in the image:"
             echo "$FOUND"
