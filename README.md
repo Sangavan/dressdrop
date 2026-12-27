@@ -1,5 +1,7 @@
 # 👗 DressDrop
 
+[![CI](https://github.com/Sangavan/dressdrop/actions/workflows/ci.yml/badge.svg)](https://github.com/Sangavan/dressdrop/actions/workflows/ci.yml)
+
 Web and mobile app for a dress shop: latest arrivals, live stock,
 Reserve & Try, Festival Mode and Price Drop Alerts.
 
@@ -60,3 +62,4 @@ npm run stack:down   # stop
 | http://localhost:3000/api/health | API health check (dev) |
 | http://localhost:3001/api/health | API health check (Docker) |
 | http://localhost:8080 | Adminer (database viewer, server: `db`) |
+
