@@ -17,6 +17,8 @@ apps/mobile/ios/
 !.env.example
 !.env.*.example
 
+*.live.http
+
 # Logs
 *.log
 npm-debug.log*
