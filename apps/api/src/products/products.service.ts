@@ -143,11 +143,20 @@ export class ProductsService {
       previousPrice = priceDropped ? existing.price : null;
     }
 
-    const updated = await this.prisma.product.update({
-      where: { id },
-      data: { ...dto, previousPrice },
-      include: productDetails,
-    });
+        const updated = await this.prisma.product.update({
+          where: { id },
+          data: {
+            name: dto.name,
+            description: dto.description,
+            price: dto.price,
+            color: dto.color,
+            categoryId: dto.categoryId,
+            festivalId: dto.festivalId,
+            isActive: dto.isActive,
+            previousPrice,
+          },
+          include: productDetails,
+        });
 
     if (priceDropped) {
       // 🔔 Step 13: notify everyone who liked this dress

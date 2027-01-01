@@ -14,6 +14,7 @@ export class HealthController {
       status: 'ok',
       database: 'connected',
       products,
+      version: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'dev',
     };
   }
 }
