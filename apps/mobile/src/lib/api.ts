@@ -4,7 +4,7 @@ export const API_URL =
   process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000/api';
 
 const TOKEN_KEY = 'dressdrop_token';
-const TIMEOUT_MS = 10_000;
+const TIMEOUT_MS = 60_000;
 
 // An error that also remembers the HTTP status (0 = can't reach the server)
 export class ApiError extends Error {
@@ -53,7 +53,7 @@ export async function api<T>(
   } catch {
     throw new ApiError(
       0,
-      `Can't reach the server at ${API_URL}. Is the API running, and is the phone on the same Wi-Fi?`,
+            `Can't reach the server at ${API_URL}. Check your internet connection and try again. (If the shop was quiet, the server may still be waking up 😴)`,
     );
   } finally {
     clearTimeout(timer);
