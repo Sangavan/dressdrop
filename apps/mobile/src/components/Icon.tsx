@@ -6,6 +6,12 @@ const symbols = {
   plus: { ios: 'plus', android: 'add', web: 'add' },
   minus: { ios: 'minus', android: 'remove', web: 'remove' },
   close: { ios: 'xmark', android: 'close', web: 'close' },
+  camera: { ios: 'camera', android: 'photo_camera', web: 'photo_camera' },
+  gallery: {
+    ios: 'photo.on.rectangle',
+    android: 'photo_library',
+    web: 'photo_library',
+  },
   share: { ios: 'square.and.arrow.up', android: 'share', web: 'share' },
   logout: {
     ios: 'rectangle.portrait.and.arrow.right',

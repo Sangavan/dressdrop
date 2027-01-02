@@ -14,15 +14,15 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../components/Button';
-import { DressImage } from '../../components/DressImage';
 import { Icon } from '../../components/Icon';
+import { PhotoUploader } from '../../components/PhotoUploader';
 import { formatPrice } from '../../lib/format';
 import { useCategories, useCreateProduct } from '../../lib/queries';
 import { colors, fonts, radius } from '../../lib/theme';
 import type { Size } from '../../lib/types';
+import { MAX_PHOTOS } from '../../lib/upload';
 
 const ALL_SIZES: Size[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'FREE'];
-const MAX_PHOTOS = 8;
 const MAX_PRICE = 10_000_000;
 
 const emptyStock: Record<Size, number> = {
@@ -48,15 +48,12 @@ export default function AddDressScreen() {
   const [categoryId, setCategoryId] = useState('');
   const [description, setDescription] = useState('');
   const [stock, setStock] = useState(emptyStock);
-  const [imageText, setImageText] = useState('');
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [photosBusy, setPhotosBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Values worked out from the form
   const priceNumber = Number(price);
-  const imageUrls = imageText
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean);
   const stockItems = ALL_SIZES.filter((size) => stock[size] > 0).map((size) => ({
     size,
     quantity: stock[size],
@@ -82,9 +79,6 @@ export default function AddDressScreen() {
     }
     if (stockItems.length === 0) return 'Add at least one size (tap +)';
     if (imageUrls.length > MAX_PHOTOS) return `Use up to ${MAX_PHOTOS} photos`;
-    if (imageUrls.some((url) => !/^https?:\/\/\S+$/i.test(url))) {
-      return 'Each photo link must start with https://';
-    }
     return null;
   }
 
@@ -255,26 +249,11 @@ export default function AddDressScreen() {
         </Section>
 
         <Section title="Photos" note="The first one is the main photo">
-          <Field
-            label="Photo links, one per line"
-            optional
-            value={imageText}
-            onChangeText={setImageText}
-            placeholder="https://…"
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="default"
-            multiline
+          <PhotoUploader
+            value={imageUrls}
+            onChange={setImageUrls}
+            onBusyChange={setPhotosBusy}
           />
-          {imageUrls.length > 0 ? (
-            <View style={styles.photos}>
-              {imageUrls.slice(0, MAX_PHOTOS).map((url, index) => (
-                <View key={`${index}-${url}`} style={styles.photo}>
-                  <DressImage url={url} name={`Photo ${index + 1}`} color={color} />
-                </View>
-              ))}
-            </View>
-          ) : null}
         </Section>
       </ScrollView>
 
@@ -290,8 +269,14 @@ export default function AddDressScreen() {
           </Text>
         ) : null}
         <Button
-          label={createProduct.isPending ? 'Saving…' : 'Save dress'}
-          disabled={createProduct.isPending}
+          label={
+            createProduct.isPending
+              ? 'Saving…'
+              : photosBusy
+                ? 'Waiting for photos…'
+                : 'Save dress'
+          }
+          disabled={createProduct.isPending || photosBusy}
           onPress={save}
         />
       </View>
@@ -466,15 +451,6 @@ const styles = StyleSheet.create({
   stepPlus: { backgroundColor: colors.zari },
   stepPressed: { opacity: 0.6 },
   stepDisabled: { opacity: 0.4 },
-
-  photos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  photo: {
-    width: 72,
-    height: 96,
-    overflow: 'hidden',
-    borderRadius: radius,
-    backgroundColor: colors.line,
-  },
 
   bottomBar: {
     borderTopWidth: 1,
