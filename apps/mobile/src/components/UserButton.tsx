@@ -7,26 +7,37 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Modal,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/useAuth';
+import { colors, fonts } from '../lib/theme';
+import type { User } from '../lib/types';
+import { Icon } from './Icon';
+import { TempleBorder } from './TempleBorder';
+import { Woven } from './Woven';
 
 export function UserButton() {
   const { user, loading, loginWithGoogle, logout } = useAuth();
   const [busy, setBusy] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const insets = useSafeAreaInsets();
 
   // Checking a saved login, or logging in right now
   if (loading || busy) {
-    return <ActivityIndicator color="#e11d48" />;
+    return <ActivityIndicator color={colors.rose} />;
   }
 
   // Not logged in → "Sign in"
   if (!user) {
     return (
       <Pressable
+        accessibilityRole="button"
+        hitSlop={8}
         style={styles.signInButton}
         onPress={async () => {
           setBusy(true);
@@ -44,39 +55,80 @@ export function UserButton() {
     );
   }
 
-  // Logged in → photo (tap for menu)
+  // Logged in → photo. Tap it for the account card
   const displayName = user.name ?? user.email;
   const roleLabel =
-    user.role === 'OWNER'
-      ? '👑 Owner'
-      : user.role === 'STAFF'
-        ? '👔 Staff'
-        : '🛍️ Customer';
+    user.role === 'OWNER' ? 'Owner' : user.role === 'STAFF' ? 'Staff' : null;
 
   return (
-    <Pressable
-      hitSlop={8}
-      onPress={() =>
-        Alert.alert(displayName, `${user.email}\n${roleLabel}`, [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Log out',
-            style: 'destructive',
-            onPress: () => void logout(),
-          },
-        ])
-      }
-    >
-      {user.avatarUrl ? (
-        <Image source={{ uri: user.avatarUrl }} style={styles.avatar} />
-      ) : (
-        <View style={[styles.avatar, styles.initialBox]}>
-          <Text style={styles.initial}>
-            {displayName.charAt(0).toUpperCase()}
-          </Text>
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Account: ${displayName}`}
+        hitSlop={8}
+        onPress={() => setMenuOpen(true)}
+      >
+        <Avatar user={user} size={38} />
+      </Pressable>
+
+      <Modal
+        visible={menuOpen}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setMenuOpen(false)}
+      >
+        {/* Tap anywhere outside the card to close it */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close account menu"
+          style={styles.backdrop}
+          onPress={() => setMenuOpen(false)}
+        />
+        <View style={[styles.card, { top: insets.top + 58 }]}>
+          <Woven>
+            <View style={styles.cardTop}>
+              <Avatar user={user} size={52} />
+              <View style={styles.cardText}>
+                <Text style={styles.cardName} numberOfLines={1}>
+                  {displayName}
+                </Text>
+                <Text style={styles.cardEmail} numberOfLines={1}>
+                  {user.email}
+                </Text>
+                {roleLabel ? <Text style={styles.cardRole}>{roleLabel}</Text> : null}
+              </View>
+            </View>
+            <TempleBorder />
+          </Woven>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setMenuOpen(false);
+              void logout();
+            }}
+            style={({ pressed }) => [styles.logout, pressed && styles.logoutPressed]}
+          >
+            <Icon name="logout" size={22} />
+            <Text style={styles.logoutText}>Log out</Text>
+          </Pressable>
         </View>
-      )}
-    </Pressable>
+      </Modal>
+    </>
+  );
+}
+
+function Avatar({ user, size }: { user: User; size: number }) {
+  const shape = { width: size, height: size, borderRadius: size / 2 };
+
+  return user.avatarUrl ? (
+    <Image source={{ uri: user.avatarUrl }} style={[styles.avatar, shape]} />
+  ) : (
+    <View style={[styles.avatar, styles.initialBox, shape]}>
+      <Text style={styles.initial}>
+        {(user.name ?? user.email).charAt(0).toUpperCase()}
+      </Text>
+    </View>
   );
 }
 
@@ -98,17 +150,53 @@ function friendlyError(error: unknown): string {
 
 const styles = StyleSheet.create({
   signInButton: {
-    backgroundColor: '#e11d48',
     borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    backgroundColor: colors.plum,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
   },
-  signInText: { color: '#ffffff', fontWeight: '600', fontSize: 14 },
-  avatar: { width: 34, height: 34, borderRadius: 17 },
+  signInText: { color: colors.white, fontFamily: fonts.bold, fontSize: 15 },
+  avatar: { borderWidth: 2, borderColor: colors.zari },
   initialBox: {
-    backgroundColor: '#ffe4e6',
+    backgroundColor: colors.rose,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  initial: { color: '#be123c', fontWeight: '700' },
+  initial: { color: colors.white, fontFamily: fonts.bold, fontSize: 17 },
+
+  backdrop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(43,27,39,0.45)',
+  },
+  card: {
+    position: 'absolute',
+    right: 12,
+    width: 290,
+    maxWidth: '92%',
+    overflow: 'hidden',
+    borderRadius: 14,
+    backgroundColor: colors.white,
+  },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
+  cardText: { flex: 1, minWidth: 0 },
+  cardName: { fontFamily: fonts.bold, fontSize: 18, color: colors.white },
+  cardEmail: {
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.8)',
+  },
+  cardRole: { fontFamily: fonts.bold, fontSize: 14, color: colors.zari },
+  logout: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 58,
+    paddingHorizontal: 20,
+  },
+  logoutPressed: { backgroundColor: colors.roseTint },
+  logoutText: { fontFamily: fonts.semiBold, fontSize: 17, color: colors.plum },
 });
