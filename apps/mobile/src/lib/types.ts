@@ -35,6 +35,18 @@ export interface Product {
   stock: ProductStock[];
 }
 
+// What we send to the API to add a dress
+export interface NewProduct {
+  code: string;
+  name: string;
+  price: number;
+  color?: string;
+  description?: string;
+  categoryId: string;
+  stock: { size: Size; quantity: number }[];
+  imageUrls: string[];
+}
+
 export interface ProductList {
   items: Product[];
   total: number;
