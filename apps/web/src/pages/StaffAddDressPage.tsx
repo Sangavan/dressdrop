@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { DressImage } from '../components/DressImage';
 import { Icon } from '../components/Icon';
+import { PhotoUploader } from '../components/PhotoUploader';
 import { ProductCardBody } from '../components/ProductCard';
 import { api } from '../lib/api';
 import { useTitle } from '../lib/useTitle';
@@ -32,7 +32,8 @@ export function StaffAddDressPage() {
   const [categoryId, setCategoryId] = useState('');
   const [description, setDescription] = useState('');
   const [stock, setStock] = useState<Record<Size, number>>(emptyStock);
-  const [imageText, setImageText] = useState('');
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [photosBusy, setPhotosBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,10 +44,6 @@ export function StaffAddDressPage() {
   }, []);
 
   // Values worked out from the form (recalculated on every change)
-  const imageUrls = imageText
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean);
   const stockItems = ALL_SIZES.filter((size) => stock[size] > 0).map(
     (size) => ({ size, quantity: stock[size] }),
   );
@@ -262,31 +259,11 @@ export function StaffAddDressPage() {
           </FormSection>
 
           <FormSection title="Photos" hint="The first photo is the main one">
-            <Field label="Photo links, one per line, up to 8" optional>
-              <textarea
-                rows={3}
-                value={imageText}
-                onChange={(e) => setImageText(e.target.value)}
-                placeholder="https://…"
-                className="field"
-              />
-            </Field>
-            {imageUrls.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {imageUrls.slice(0, 8).map((url, index) => (
-                  <div
-                    key={`${index}-${url}`}
-                    className="h-24 w-18 overflow-hidden rounded-md bg-line"
-                  >
-                    <DressImage
-                      url={url}
-                      alt={`Photo ${index + 1}`}
-                      color={color}
-                    />
-                  </div>
-                ))}
-              </div>
-            ) : null}
+            <PhotoUploader
+              value={imageUrls}
+              onChange={setImageUrls}
+              onBusyChange={setPhotosBusy}
+            />
           </FormSection>
 
           <div className="space-y-4">
@@ -300,10 +277,14 @@ export function StaffAddDressPage() {
             ) : null}
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || photosBusy}
               className="btn btn-primary min-h-12 w-full text-lg sm:w-auto sm:px-10"
             >
-              {saving ? 'Saving…' : 'Save dress'}
+              {saving
+                ? 'Saving…'
+                : photosBusy
+                  ? 'Waiting for photos…'
+                  : 'Save dress'}
             </button>
           </div>
         </form>
