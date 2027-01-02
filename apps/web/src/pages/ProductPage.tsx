@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { DressImage } from '../components/DressImage';
+import { Icon } from '../components/Icon';
+import { Message } from '../components/Message';
+import { Price } from '../components/Price';
+import { ProductCard } from '../components/ProductCard';
 import { ApiError } from '../lib/api';
 import { discountPercent, formatPrice } from '../lib/format';
-import { useProduct } from '../lib/queries';
-import type { Size } from '../types';
-
-const PLACEHOLDER = 'https://placehold.co/600x800?text=No+photo';
+import { useProduct, useProducts } from '../lib/queries';
+import { useTitle } from '../lib/useTitle';
+import type { Product, Size } from '../types';
 
 export function ProductPage() {
   const { id } = useParams();
@@ -16,21 +20,26 @@ export function ProductPage() {
 }
 
 function ProductDetails({ id }: { id: string }) {
-  const { data: product, isPending, error } = useProduct(id);
+  const { data: product, isPending, error, refetch } = useProduct(id);
 
   const [activeImage, setActiveImage] = useState(0);
   const [selectedSize, setSelectedSize] = useState<Size | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  useTitle(product?.name ?? 'Dress');
+
   // ---------- Loading ----------
   if (isPending) {
     return (
-      <main className="mx-auto grid max-w-6xl gap-8 px-4 py-8 md:grid-cols-2">
-        <div className="aspect-3/4 animate-pulse rounded-2xl bg-gray-200" />
+      <main
+        aria-busy="true"
+        className="shell grid animate-pulse gap-8 py-8 md:grid-cols-2 md:gap-12 xl:gap-16"
+      >
+        <div className="aspect-3/4 rounded-md bg-line" />
         <div className="space-y-4">
-          <div className="h-6 w-1/3 animate-pulse rounded bg-gray-200" />
-          <div className="h-10 w-2/3 animate-pulse rounded bg-gray-200" />
-          <div className="h-8 w-1/4 animate-pulse rounded bg-gray-200" />
+          <div className="h-10 w-3/4 rounded bg-line" />
+          <div className="h-8 w-1/3 rounded bg-line" />
+          <div className="h-12 w-full rounded bg-line" />
         </div>
       </main>
     );
@@ -42,56 +51,77 @@ function ProductDetails({ id }: { id: string }) {
   }
 
   // ---------- Other errors ----------
-  if (error || !product) {
+  if (!product) {
     return (
-      <main className="mx-auto max-w-xl px-4 py-16">
-        <div className="rounded-xl bg-red-100 p-4 text-red-700">
-          ❌ {error?.message ?? 'Something went wrong'}
-        </div>
+      <main>
+        <Message
+          title="We couldn't load this dress"
+          action={
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              className="btn btn-primary"
+            >
+              Try again
+            </button>
+          }
+        >
+          Check your internet connection, then try again.
+        </Message>
       </main>
     );
   }
 
   // ---------- The dress ----------
-  const images = product.images.length > 0 ? product.images : null;
-  const mainImage = images?.[activeImage]?.url ?? PLACEHOLDER;
+  const images = product.images;
   const discount = discountPercent(product.price, product.previousPrice);
-  const soldOut = product.stock.every((s) => s.quantity === 0);
+  const soldOut = isSoldOut(product);
   const selectedStock = product.stock.find((s) => s.size === selectedSize);
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8">
-      <Link to="/" className="text-sm text-rose-600 hover:underline">
-        ← Back to New Arrivals
+    <main className="shell py-6">
+      <Link
+        to={`/?category=${product.category.slug}`}
+        className="inline-flex min-h-11 items-center gap-2 font-semibold text-muted hover:text-rose"
+      >
+        <Icon name="back" />
+        {product.category.name}
       </Link>
 
-      <div className="mt-4 grid gap-8 md:grid-cols-2">
+      <div className="mt-2 grid gap-8 md:grid-cols-2 md:gap-12 xl:gap-16">
         {/* ---------- Gallery ---------- */}
-        <section className="space-y-3">
-          <div className="aspect-3/4 overflow-hidden rounded-2xl bg-gray-100">
-            <img
-              src={mainImage}
+        <section aria-label="Photos" className="min-w-0 space-y-3">
+          <div className="relative aspect-3/4 overflow-hidden rounded-md bg-line lg:aspect-4/5">
+            <DressImage
+              url={images[activeImage]?.url}
               alt={product.name}
-              className={`h-full w-full object-cover ${soldOut ? 'opacity-50 grayscale' : ''}`}
+              color={product.color}
+              eager
+              className={soldOut ? 'opacity-50 grayscale' : ''}
             />
+            {discount && !soldOut ? (
+              <span className="absolute left-0 top-4 rounded-r bg-zari px-3 py-1 font-bold text-plum">
+                {discount}% off
+              </span>
+            ) : null}
           </div>
 
-          {images && images.length > 1 ? (
-            <div className="flex gap-2">
+          {images.length > 1 ? (
+            <div className="flex flex-wrap gap-2">
               {images.map((image, index) => (
                 <button
                   key={image.id}
                   type="button"
+                  aria-label={`Show photo ${index + 1}`}
+                  aria-pressed={index === activeImage}
                   onClick={() => setActiveImage(index)}
-                  className={`h-20 w-16 overflow-hidden rounded-lg border-2 ${
-                    index === activeImage ? 'border-rose-500' : 'border-transparent'
+                  className={`h-24 w-18 overflow-hidden rounded-md border-2 ${
+                    index === activeImage
+                      ? 'border-rose'
+                      : 'border-transparent opacity-75 hover:opacity-100'
                   }`}
                 >
-                  <img
-                    src={image.url}
-                    alt={`${product.name} photo ${index + 1}`}
-                    className="h-full w-full object-cover"
-                  />
+                  <DressImage url={image.url} alt="" color={product.color} />
                 </button>
               ))}
             </div>
@@ -99,43 +129,34 @@ function ProductDetails({ id }: { id: string }) {
         </section>
 
         {/* ---------- Details ---------- */}
-        <section className="space-y-5">
-          <div>
-            <p className="text-xs uppercase tracking-wide text-gray-400">
-              {product.category.name} · {product.code}
-            </p>
-            <h2 className="mt-1 text-3xl font-semibold text-gray-800">
+        <section className="min-w-0 space-y-7 self-start md:sticky md:top-24">
+          <div className="space-y-4">
+            <h1 className="font-display text-4xl wrap-anywhere lg:text-5xl xl:text-6xl">
               {product.name}
-            </h2>
+            </h1>
+            <Price
+              price={product.price}
+              previousPrice={product.previousPrice}
+              large
+            />
           </div>
 
-          <div className="flex items-baseline gap-3">
-            <span className="text-3xl font-bold text-rose-600">
-              {formatPrice(product.price)}
-            </span>
-            {discount && product.previousPrice ? (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-y border-line py-4">
+            <dt className="text-muted">Shop code</dt>
+            <dd className="font-semibold text-plum">{product.code}</dd>
+            {product.color ? (
               <>
-                <span className="text-lg text-gray-400 line-through">
-                  {formatPrice(product.previousPrice)}
-                </span>
-                <span className="rounded-full bg-amber-500 px-2 py-0.5 text-sm font-semibold text-white">
-                  -{discount}%
-                </span>
+                <dt className="text-muted">Colour</dt>
+                <dd className="font-semibold text-plum">{product.color}</dd>
               </>
             ) : null}
-          </div>
-
-          {product.color ? (
-            <p className="text-gray-700">
-              <span className="font-medium">Colour:</span> {product.color}
-            </p>
-          ) : null}
+          </dl>
 
           {/* Sizes */}
           <div>
-            <p className="mb-2 font-medium text-gray-700">
-              {soldOut ? 'Sold out in all sizes 😢' : 'Choose your size:'}
-            </p>
+            <h2 className="mb-3 text-lg font-semibold">
+              {soldOut ? 'Sold out in all sizes' : 'Choose your size'}
+            </h2>
             <div className="flex flex-wrap gap-2">
               {product.stock.map((s) => {
                 const unavailable = s.quantity === 0;
@@ -145,80 +166,179 @@ function ProductDetails({ id }: { id: string }) {
                     key={s.id}
                     type="button"
                     disabled={unavailable}
+                    aria-pressed={selected}
+                    aria-label={`${sizeName(s.size)}${unavailable ? ', sold out' : ''}`}
                     onClick={() => {
                       setSelectedSize(s.size);
                       setNotice(null);
                     }}
-                    className={`min-w-12 rounded-lg border px-3 py-2 text-sm font-medium transition ${
+                    className={`min-h-12 min-w-14 rounded-md border px-4 font-semibold transition-colors ${
                       unavailable
-                        ? 'cursor-not-allowed border-gray-200 text-gray-300 line-through'
+                        ? 'cursor-not-allowed border-line text-muted line-through opacity-60'
                         : selected
-                          ? 'border-rose-600 bg-rose-600 text-white'
-                          : 'border-gray-300 bg-white text-gray-700 hover:border-rose-400'
+                          ? 'border-plum bg-plum text-white'
+                          : 'border-line bg-white text-plum hover:border-plum'
                     }`}
                   >
-                    {s.size}
+                    {sizeName(s.size)}
                   </button>
                 );
               })}
             </div>
 
-            {selectedStock && selectedStock.quantity <= 2 ? (
-              <p className="mt-2 text-sm font-medium text-amber-600">
-                ⚠️ Only {selectedStock.quantity} left in this size!
-              </p>
-            ) : null}
+            <p className="mt-3 min-h-6 font-semibold text-rose-dark" aria-live="polite">
+              {selectedStock && selectedStock.quantity <= 2
+                ? `Only ${selectedStock.quantity} left in this size`
+                : null}
+            </p>
           </div>
 
-          {/* Reserve button (Reserve & Try API comes later) */}
-          <div className="space-y-2">
-            <button
-              type="button"
-              disabled={!selectedSize}
-              onClick={() =>
-                setNotice('Reserve & Try is coming soon. We are building it next! 🛍️')
-              }
-              className="w-full rounded-xl bg-rose-600 py-3 font-semibold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:bg-gray-300"
-            >
-              {selectedSize
-                ? `Reserve size ${selectedSize} & try in shop`
-                : 'Choose a size to reserve'}
-            </button>
-            {notice ? (
-              <p className="text-center text-sm text-gray-600">{notice}</p>
-            ) : null}
+          {/* Reserve button (Reserve & Try API comes later). Stays in reach on phones. */}
+          <div className="sticky bottom-0 z-10 -mx-4 border-t border-line bg-white p-4 sm:-mx-6 sm:px-6 md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={!selectedSize}
+                onClick={() =>
+                  setNotice(
+                    `Online reserving is coming soon. For now, visit the shop and ask for code ${product.code}.`,
+                  )
+                }
+                className="btn btn-primary min-h-12 flex-1 text-lg"
+              >
+                {soldOut
+                  ? 'Sold out'
+                  : selectedSize
+                    ? `Reserve ${selectedSize === 'FREE' ? 'free size' : `size ${selectedSize}`}`
+                    : 'Choose a size to reserve'}
+              </button>
+              <button
+                type="button"
+                aria-label="Share this dress"
+                title="Share this dress"
+                onClick={async () => {
+                  const message = await shareDress(product);
+                  if (message) setNotice(message);
+                }}
+                className="btn btn-quiet min-h-12 px-4"
+              >
+                <Icon name="share" />
+              </button>
+            </div>
+            <p role="status" className="text-ink">
+              {notice ? <span className="block pt-3">{notice}</span> : null}
+            </p>
           </div>
 
           {product.description ? (
-            <div className="rounded-xl bg-white p-4">
-              <h3 className="mb-1 font-medium text-gray-800">About this dress</h3>
-              <p className="whitespace-pre-line text-gray-600">
+            <div>
+              <h2 className="mb-2 text-lg font-semibold">About this dress</h2>
+              <p className="max-w-prose whitespace-pre-line text-lg leading-relaxed wrap-anywhere">
                 {product.description}
               </p>
             </div>
           ) : null}
+
+          {soldOut ? null : <TryItOn code={product.code} />}
         </section>
       </div>
+
+      <MoreDresses product={product} />
     </main>
   );
 }
 
+// How a customer gets from this page to the fitting room
+function TryItOn({ code }: { code: string }) {
+  return (
+    <div className="woven overflow-hidden rounded-md text-white">
+      <div className="p-6 sm:p-7">
+        <h2 className="text-xl font-bold text-zari">Try it on in the shop</h2>
+        <p className="mt-2 max-w-md text-lg text-white/90">
+          Visit us and ask our staff for this code, so they can find the dress
+          for you.
+        </p>
+        <p className="font-display mt-4 text-4xl">{code}</p>
+      </div>
+      <div className="temple-border" />
+    </div>
+  );
+}
+
+// Same category first, then the newest from the rest of the shop to fill the row.
+// Sold-out dresses go last.
+function MoreDresses({ product }: { product: Product }) {
+  const sameCategory = useProducts({ category: product.category.slug, search: '' });
+  const newest = useProducts({ category: '', search: '' });
+
+  const firstPage = (query: typeof newest) => query.data?.pages[0]?.items ?? [];
+  const related = firstPage(sameCategory);
+  const relatedIds = new Set(related.map((item) => item.id));
+  const others = [
+    ...related,
+    ...firstPage(newest).filter((item) => !relatedIds.has(item.id)),
+  ]
+    .filter((item) => item.id !== product.id)
+    .sort((a, b) => Number(isSoldOut(a)) - Number(isSoldOut(b)))
+    .slice(0, 4);
+
+  if (sameCategory.isPending || newest.isPending || others.length === 0) return null;
+
+  return (
+    <section className="mt-16">
+      <h2 className="font-display mb-6 text-3xl sm:text-4xl">You may also like</h2>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:grid-cols-4">
+        {others.map((item) => (
+          <ProductCard key={item.id} product={item} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function isSoldOut(product: Product): boolean {
+  return product.stock.every((s) => s.quantity === 0);
+}
+
+function sizeName(size: Size): string {
+  return size === 'FREE' ? 'Free size' : size;
+}
+
+// Phone: opens the share menu. Computer: copies the link.
+// Returns a message to show, or null if there is nothing to say.
+async function shareDress(product: Product): Promise<string | null> {
+  const url = window.location.href;
+  try {
+    if (navigator.share) {
+      await navigator.share({
+        title: product.name,
+        text: `${product.name} (${product.code}), ${formatPrice(product.price)} at DressDrop`,
+        url,
+      });
+      return null;
+    }
+    await navigator.clipboard.writeText(url);
+    return 'Link copied. Paste it anywhere to share this dress.';
+  } catch (err) {
+    // The person closed the share menu
+    if (err instanceof DOMException && err.name === 'AbortError') return null;
+    return 'Could not share. Copy the link from the address bar instead.';
+  }
+}
+
 function DressGone() {
   return (
-    <main className="mx-auto max-w-xl px-4 py-16 text-center">
-      <p className="text-5xl">🙈</p>
-      <h2 className="mt-4 text-2xl font-semibold text-gray-800">
-        This dress is no longer available
-      </h2>
-      <p className="mt-2 text-gray-600">
-        It may have been sold or removed from the shop.
-      </p>
-      <Link
-        to="/"
-        className="mt-6 inline-block rounded-xl bg-rose-600 px-5 py-2 font-medium text-white hover:bg-rose-700"
+    <main>
+      <Message
+        title="This dress is no longer available"
+        action={
+          <Link to="/" className="btn btn-primary">
+            See new arrivals
+          </Link>
+        }
       >
-        See new arrivals
-      </Link>
+        It may have been sold or removed from the shop.
+      </Message>
     </main>
   );
 }

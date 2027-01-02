@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { DressImage } from '../components/DressImage';
+import { Icon } from '../components/Icon';
+import { ProductCardBody } from '../components/ProductCard';
 import { api } from '../lib/api';
-import { formatPrice } from '../lib/format';
+import { useTitle } from '../lib/useTitle';
 import type { Category, Product, Size } from '../types';
 
 const ALL_SIZES: Size[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'FREE'];
@@ -16,11 +19,10 @@ const emptyStock = (): Record<Size, number> => ({
   FREE: 0,
 });
 
-const inputClass =
-  'w-full rounded-xl border border-gray-200 bg-white px-3 py-2 outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100';
-
 export function StaffAddDressPage() {
+  useTitle('Add a dress');
   const navigate = useNavigate();
+  const [openedAt] = useState(() => new Date().toISOString());
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [code, setCode] = useState('');
@@ -98,209 +100,257 @@ export function StaffAddDressPage() {
     }
   }
 
+  // What customers will see, updated while you type
+  const preview: Product = {
+    id: 'preview',
+    code: code || 'Code',
+    name: name.trim() || 'Dress name',
+    description: null,
+    price: priceNumber > 0 ? priceNumber : 0,
+    previousPrice: null,
+    color: color.trim() || null,
+    isActive: true,
+    createdAt: openedAt,
+    category: categories.find((c) => c.id === categoryId) ?? {
+      id: '',
+      name: '',
+      slug: '',
+    },
+    images: imageUrls
+      .slice(0, 1)
+      .map((url) => ({ id: url, url, position: 0 })),
+    stock: stockItems.map((item) => ({ id: item.size, ...item })),
+  };
+
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      <Link to="/" className="text-sm text-rose-600 hover:underline">
-        ← Back to New Arrivals
-      </Link>
-      <h2 className="mt-2 text-3xl font-semibold text-gray-800">
-        Add a new dress ➕
-      </h2>
-
-      <form
-        className="mt-6 space-y-6 rounded-2xl bg-white p-6 shadow-sm"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit();
-        }}
+    <main className="shell py-6">
+      <Link
+        to="/"
+        className="inline-flex min-h-11 items-center gap-2 font-semibold text-muted hover:text-rose"
       >
-        {/* Code + Category */}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-gray-700">Code *</span>
-            <input
-              required
-              value={code}
-              onChange={(e) =>
-                setCode(e.target.value.toUpperCase().replace(/\s/g, ''))
-              }
-              placeholder="A107"
-              maxLength={20}
-              className={inputClass}
-            />
-          </label>
+        <Icon name="back" />
+        New arrivals
+      </Link>
+      <h1 className="font-display mt-2 text-4xl">Add a dress</h1>
 
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-gray-700">Category *</span>
-            <select
-              required
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              className={inputClass}
-            >
-              <option value="">Choose…</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        {/* Name */}
-        <label className="block space-y-1">
-          <span className="text-sm font-medium text-gray-700">Name *</span>
-          <input
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Red Bridal Saree"
-            maxLength={100}
-            className={inputClass}
-          />
-        </label>
-
-        {/* Price + Colour */}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-gray-700">
-              Price (Rs) *
-            </span>
-            <input
-              required
-              type="number"
-              inputMode="numeric"
-              min={1}
-              step={1}
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              placeholder="4500"
-              className={inputClass}
-            />
-            {priceNumber > 0 ? (
-              <span className="text-sm text-rose-600">
-                → {formatPrice(priceNumber)}
-              </span>
-            ) : null}
-          </label>
-
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-gray-700">Colour</span>
-            <input
-              value={color}
-              onChange={(e) => setColor(e.target.value)}
-              placeholder="Red"
-              maxLength={30}
-              className={inputClass}
-            />
-          </label>
-        </div>
-
-        {/* Sizes */}
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-gray-700">
-            Sizes & quantity * <span className="text-gray-400">(tap + / −)</span>
-          </p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {ALL_SIZES.map((size) => (
-              <div
-                key={size}
-                className={`flex items-center justify-between rounded-xl border px-3 py-2 ${
-                  stock[size] > 0
-                    ? 'border-rose-300 bg-rose-50'
-                    : 'border-gray-200'
-                }`}
-              >
-                <span className="w-10 font-semibold text-gray-700">{size}</span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => changeQuantity(size, -1)}
-                    className="h-8 w-8 rounded-full bg-gray-100 text-lg leading-none hover:bg-gray-200"
-                    aria-label={`Less ${size}`}
-                  >
-                    −
-                  </button>
-                  <span className="w-6 text-center font-medium">
-                    {stock[size]}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => changeQuantity(size, 1)}
-                    className="h-8 w-8 rounded-full bg-rose-600 text-lg leading-none text-white hover:bg-rose-700"
-                    aria-label={`More ${size}`}
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-          <p className="text-sm text-gray-500">
-            Total: {totalPieces} piece{totalPieces === 1 ? '' : 's'}
-          </p>
-        </div>
-
-        {/* Photos */}
-        <div className="space-y-2">
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-gray-700">
-              Photo links <span className="text-gray-400">(one per line, max 8)</span>
-            </span>
-            <textarea
-              rows={3}
-              value={imageText}
-              onChange={(e) => setImageText(e.target.value)}
-              placeholder="https://picsum.photos/seed/a107/600/800"
-              className={inputClass}
-            />
-          </label>
-          {imageUrls.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
-              {imageUrls.slice(0, 8).map((url) => (
-                <img
-                  key={url}
-                  src={url}
-                  alt="Preview"
-                  className="h-24 w-18 rounded-lg bg-gray-100 object-cover"
+      <div className="mt-8 grid items-start gap-10 lg:grid-cols-[1fr_20rem] xl:gap-16">
+        <form
+          className="space-y-10"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+        >
+          <FormSection title="Details">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Name">
+                <input
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Red Bridal Saree"
+                  maxLength={100}
+                  className="field"
                 />
+              </Field>
+              <Field label="Shop code">
+                <input
+                  required
+                  value={code}
+                  onChange={(e) =>
+                    setCode(e.target.value.toUpperCase().replace(/\s/g, ''))
+                  }
+                  placeholder="A107"
+                  maxLength={20}
+                  className="field"
+                />
+              </Field>
+              <Field label="Category">
+                <select
+                  required
+                  value={categoryId}
+                  onChange={(e) => setCategoryId(e.target.value)}
+                  className="field"
+                >
+                  <option value="">Choose…</option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Price in rupees">
+                <input
+                  required
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  step={1}
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder="4500"
+                  className="field"
+                />
+              </Field>
+              <Field label="Colour" optional>
+                <input
+                  value={color}
+                  onChange={(e) => setColor(e.target.value)}
+                  placeholder="Red"
+                  maxLength={30}
+                  className="field"
+                />
+              </Field>
+            </div>
+            <Field label="Description" optional>
+              <textarea
+                rows={4}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Pure silk with gold border…"
+                maxLength={1000}
+                className="field"
+              />
+            </Field>
+          </FormSection>
+
+          <FormSection
+            title="Sizes and stock"
+            hint={
+              totalPieces > 0
+                ? `${totalPieces} piece${totalPieces === 1 ? '' : 's'} in total`
+                : 'Tap + for each piece you have'
+            }
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              {ALL_SIZES.map((size) => (
+                <div
+                  key={size}
+                  className={`flex items-center justify-between rounded-md border py-1.5 pl-4 pr-1.5 ${
+                    stock[size] > 0 ? 'border-plum bg-white' : 'border-line'
+                  }`}
+                >
+                  <span className="font-semibold text-plum">
+                    {size === 'FREE' ? 'Free size' : size}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={stock[size] === 0}
+                      onClick={() => changeQuantity(size, -1)}
+                      className="btn btn-quiet px-3"
+                      aria-label={`Less ${size}`}
+                    >
+                      <Icon name="minus" />
+                    </button>
+                    <span className="w-10 text-center text-lg font-semibold tabular-nums">
+                      {stock[size]}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => changeQuantity(size, 1)}
+                      className="btn btn-quiet px-3"
+                      aria-label={`More ${size}`}
+                    >
+                      <Icon name="plus" />
+                    </button>
+                  </div>
+                </div>
               ))}
             </div>
-          ) : null}
-          <p className="text-xs text-gray-400">
-            📷 Uploading photos from the phone comes later (with AWS S3).
-          </p>
-        </div>
+          </FormSection>
 
-        {/* Description */}
-        <label className="block space-y-1">
-          <span className="text-sm font-medium text-gray-700">Description</span>
-          <textarea
-            rows={3}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Pure silk with gold border…"
-            maxLength={1000}
-            className={inputClass}
-          />
-        </label>
+          <FormSection title="Photos" hint="The first photo is the main one">
+            <Field label="Photo links, one per line, up to 8" optional>
+              <textarea
+                rows={3}
+                value={imageText}
+                onChange={(e) => setImageText(e.target.value)}
+                placeholder="https://…"
+                className="field"
+              />
+            </Field>
+            {imageUrls.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {imageUrls.slice(0, 8).map((url, index) => (
+                  <div
+                    key={`${index}-${url}`}
+                    className="h-24 w-18 overflow-hidden rounded-md bg-line"
+                  >
+                    <DressImage
+                      url={url}
+                      alt={`Photo ${index + 1}`}
+                      color={color}
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </FormSection>
 
-        {/* Error + Save */}
-        {error ? (
-          <div className="rounded-xl bg-red-100 p-3 text-sm text-red-700">
-            ❌ {error}
+          <div className="space-y-4">
+            {error ? (
+              <p
+                role="alert"
+                className="rounded-md border border-rose bg-rose-tint p-4 font-semibold text-rose-dark"
+              >
+                {error}
+              </p>
+            ) : null}
+            <button
+              type="submit"
+              disabled={saving}
+              className="btn btn-primary min-h-12 w-full text-lg sm:w-auto sm:px-10"
+            >
+              {saving ? 'Saving…' : 'Save dress'}
+            </button>
           </div>
-        ) : null}
+        </form>
 
-        <button
-          type="submit"
-          disabled={saving}
-          className="w-full rounded-xl bg-rose-600 py-3 font-semibold text-white hover:bg-rose-700 disabled:bg-gray-300"
-        >
-          {saving ? 'Saving…' : '✅ Save dress'}
-        </button>
-      </form>
+        <aside className="hidden lg:sticky lg:top-24 lg:block">
+          <h2 className="mb-3 text-lg font-semibold">Customer view</h2>
+          <ProductCardBody product={preview} />
+        </aside>
+      </div>
     </main>
+  );
+}
+
+type FormSectionProps = {
+  title: string;
+  hint?: string;
+  children: ReactNode;
+};
+
+function FormSection({ title, hint, children }: FormSectionProps) {
+  return (
+    <section className="space-y-5 border-t border-line pt-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h2 className="text-2xl font-bold">{title}</h2>
+        {hint ? <p className="text-muted">{hint}</p> : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+type FieldProps = {
+  label: string;
+  optional?: boolean;
+  children: ReactNode;
+};
+
+function Field({ label, optional, children }: FieldProps) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="block font-semibold text-plum">
+        {label}
+        {optional ? (
+          <span className="font-normal text-muted"> (optional)</span>
+        ) : null}
+      </span>
+      {children}
+    </label>
   );
 }

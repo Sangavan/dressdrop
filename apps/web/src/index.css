@@ -1,1 +1,114 @@
 @import "tailwindcss";
+@import "@fontsource-variable/anek-latin/wdth.css";
+
+/* ---------- Design tokens: change the look of the whole site here ---------- */
+@theme {
+  --font-sans: "Anek Latin Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-plum: #34102b; /* hero, footer, headings */
+  --color-plum-soft: #4d1f41;
+  --color-ink: #2b1b27; /* body text */
+  --color-muted: #6f5d6a; /* secondary text */
+  --color-line: #e6dde3; /* borders */
+  --color-mist: #f7f3f6; /* page background */
+  --color-rose: #c8184f; /* buttons, links */
+  --color-rose-dark: #a31040;
+  --color-rose-tint: #fbe8ef;
+  --color-zari: #f4b223; /* gold thread: border pattern, price drops */
+}
+
+@layer base {
+  body {
+    @apply bg-mist font-sans text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply text-plum;
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-zari);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Wide, heavy cut of the same font, for headings */
+@utility font-display {
+  font-stretch: 118%;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+/* The stepped "temple border" woven into the edge of a silk saree */
+@utility temple-border {
+  height: 18px;
+  background: var(--color-zari);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='18'%3E%3Cpath d='M10 0h4v3h3v3h3v3h3v3H1V9h3V6h3V3h3zM0 14h24v1H0zM0 16h24v2H0z'/%3E%3C/svg%3E")
+    repeat-x left bottom / 24px 18px;
+}
+
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 font-semibold transition-colors disabled:cursor-not-allowed;
+}
+
+@utility btn-primary {
+  @apply bg-rose text-white hover:bg-rose-dark disabled:bg-line disabled:text-muted;
+}
+
+@utility btn-quiet {
+  @apply border border-line bg-white text-plum hover:border-plum disabled:opacity-60;
+}
+
+@utility field {
+  @apply min-h-11 w-full rounded-md border border-line bg-white px-3 py-2 text-ink placeholder:text-muted focus:border-plum;
+}
+
+/* Page width used by every section, so all edges line up */
+@utility shell {
+  @apply mx-auto w-full max-w-[96rem] px-4 sm:px-6 lg:px-12;
+}
+
+/* Small woven motifs scattered over plum, like the body of a silk saree */
+@utility woven {
+  background-color: var(--color-plum);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='%23431a39'%3E%3Cpath d='M16 9h4v3h3v3h3v6h-3v3h-3v3h-4v-3h-3v-3h-3v-6h3v-3h3z'/%3E%3Cpath d='M52 45h4v3h3v3h3v6h-3v3h-3v3h-4v-3h-3v-3h-3v-6h3v-3h3z'/%3E%3C/svg%3E");
+}
+
+/* Small menus drop in softly */
+@utility menu-in {
+  animation: menu-in 160ms ease-out;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* Quiet scrollbar for rows that scroll sideways */
+@utility thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}

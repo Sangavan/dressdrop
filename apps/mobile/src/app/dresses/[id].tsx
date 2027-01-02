@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -13,9 +12,18 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button } from '../../components/Button';
+import { DressImage } from '../../components/DressImage';
+import { Icon } from '../../components/Icon';
+import { Message } from '../../components/Message';
+import { Price } from '../../components/Price';
+import { ProductCard } from '../../components/ProductCard';
+import { TempleBorder } from '../../components/TempleBorder';
+import { Woven } from '../../components/Woven';
 import { ApiError } from '../../lib/api';
 import { discountPercent, formatPrice } from '../../lib/format';
-import { useProduct } from '../../lib/queries';
+import { useProduct, useProducts } from '../../lib/queries';
+import { colors, fonts, radius } from '../../lib/theme';
 import type { Product, Size } from '../../lib/types';
 
 export default function DressScreen() {
@@ -33,8 +41,12 @@ export default function DressScreen() {
   if (isPending) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: 'Loading…' }} />
-        <ActivityIndicator size="large" color="#e11d48" />
+        <Stack.Screen options={{ title: '' }} />
+        <ActivityIndicator
+          size="large"
+          color={colors.rose}
+          accessibilityLabel="Loading dress"
+        />
       </View>
     );
   }
@@ -43,57 +55,60 @@ export default function DressScreen() {
   if (error instanceof ApiError && error.status === 404) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: 'Not available' }} />
-        <Text style={styles.bigEmoji}>🙈</Text>
-        <Text style={styles.centerTitle}>This dress is no longer available</Text>
-        <Text style={styles.centerText}>
-          It may have been sold or removed from the shop.
-        </Text>
-        <Pressable style={styles.primaryButton} onPress={() => router.back()}>
-          <Text style={styles.primaryButtonText}>Back to New Arrivals</Text>
-        </Pressable>
+        <Stack.Screen options={{ title: '' }} />
+        <Message
+          title="This dress is no longer available"
+          text="It may have been sold or removed from the shop."
+          actionLabel="See new arrivals"
+          onAction={() => router.dismissTo('/')}
+        />
       </View>
     );
   }
 
   // ---------- Other errors ----------
-  if (error || !product) {
+  if (!product) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: 'Error' }} />
-        <Text style={styles.errorText}>
-          ❌ {error?.message ?? 'Something went wrong'}
-        </Text>
-        <Pressable style={styles.primaryButton} onPress={() => void refetch()}>
-          <Text style={styles.primaryButtonText}>Try again</Text>
-        </Pressable>
+        <Stack.Screen options={{ title: '' }} />
+        <Message
+          title="We couldn't load this dress"
+          text="Check your internet connection, then try again."
+          actionLabel="Try again"
+          onAction={() => void refetch()}
+        />
       </View>
     );
   }
 
   // ---------- The dress ----------
   const discount = discountPercent(product.price, product.previousPrice);
-  const soldOut = product.stock.every((s) => s.quantity === 0);
+  const soldOut = isSoldOut(product);
   const selectedStock = product.stock.find((s) => s.size === selectedSize);
-  const photoHeight = (width * 4) / 3;
+  const photoSize = { width, height: (width * 5) / 4 };
 
   return (
     <View style={styles.screen}>
       <Stack.Screen
         options={{
-          title: product.name,
+          title: product.category.name,
           headerRight: () => (
-            <Pressable onPress={() => void shareDress(product)} hitSlop={12}>
-              <Text style={styles.shareIcon}>📤</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Share this dress"
+              onPress={() => void shareDress(product)}
+              hitSlop={12}
+            >
+              <Icon name="share" />
             </Pressable>
           ),
         }}
       />
 
-      <ScrollView contentContainerStyle={{ paddingBottom: 140 + insets.bottom }}>
+      <ScrollView style={styles.screen}>
         {/* ---------- Photo gallery (swipe) ---------- */}
-        {product.images.length > 0 ? (
-          <View>
+        <View style={styles.gallery}>
+          {product.images.length > 0 ? (
             <FlatList
               data={product.images}
               keyExtractor={(image) => image.id}
@@ -106,64 +121,65 @@ export default function DressScreen() {
                 )
               }
               renderItem={({ item }) => (
-                <Image
-                  source={{ uri: item.url }}
-                  style={[
-                    { width, height: photoHeight },
-                    soldOut && styles.soldOutImage,
-                  ]}
-                  contentFit="cover"
-                  transition={200}
-                />
+                <View style={photoSize}>
+                  <DressImage
+                    url={item.url}
+                    name={product.name}
+                    color={product.color}
+                    faded={soldOut}
+                  />
+                </View>
               )}
             />
-            {product.images.length > 1 ? (
-              <View style={styles.dots}>
-                {product.images.map((image, index) => (
-                  <View
-                    key={image.id}
-                    style={[styles.dot, index === activeImage && styles.dotActive]}
-                  />
-                ))}
-              </View>
-            ) : null}
-          </View>
-        ) : (
-          <View style={[styles.noImage, { height: photoHeight }]}>
-            <Text style={styles.bigEmoji}>📷</Text>
-          </View>
-        )}
+          ) : (
+            <View style={photoSize}>
+              <DressImage
+                url={undefined}
+                name={product.name}
+                color={product.color}
+                faded={soldOut}
+              />
+            </View>
+          )}
+
+          {discount && !soldOut ? (
+            <Text style={styles.saleBadge}>{discount}% off</Text>
+          ) : null}
+
+          {product.images.length > 1 ? (
+            <View style={styles.dots}>
+              {product.images.map((image, index) => (
+                <View
+                  key={image.id}
+                  style={[styles.dot, index === activeImage && styles.dotActive]}
+                />
+              ))}
+            </View>
+          ) : null}
+        </View>
 
         {/* ---------- Details ---------- */}
         <View style={styles.details}>
-          <Text style={styles.meta}>
-            {product.category.name} · {product.code}
-          </Text>
-          <Text style={styles.name}>{product.name}</Text>
-
-          <View style={styles.priceRow}>
-            <Text style={styles.price}>{formatPrice(product.price)}</Text>
-            {discount && product.previousPrice ? (
-              <>
-                <Text style={styles.oldPrice}>
-                  {formatPrice(product.previousPrice)}
-                </Text>
-                <Text style={styles.saleBadge}>-{discount}%</Text>
-              </>
-            ) : null}
+          <View style={styles.titleBlock}>
+            <Text accessibilityRole="header" style={styles.name}>
+              {product.name}
+            </Text>
+            <Price
+              price={product.price}
+              previousPrice={product.previousPrice}
+              large
+            />
           </View>
 
-          {product.color ? (
-            <Text style={styles.text}>
-              <Text style={styles.bold}>Colour: </Text>
-              {product.color}
-            </Text>
-          ) : null}
+          <View style={styles.facts}>
+            <Fact label="Shop code" value={product.code} />
+            {product.color ? <Fact label="Colour" value={product.color} /> : null}
+          </View>
 
           {/* Sizes */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>
-              {soldOut ? 'Sold out in all sizes 😢' : 'Choose your size:'}
+              {soldOut ? 'Sold out in all sizes' : 'Choose your size'}
             </Text>
             <View style={styles.sizes}>
               {product.stock.map((s) => {
@@ -172,6 +188,9 @@ export default function DressScreen() {
                 return (
                   <Pressable
                     key={s.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${sizeName(s.size)}${unavailable ? ', sold out' : ''}`}
+                    accessibilityState={{ selected, disabled: unavailable }}
                     disabled={unavailable}
                     onPress={() => {
                       setSelectedSize(s.size);
@@ -190,7 +209,7 @@ export default function DressScreen() {
                         unavailable && styles.sizeTextUnavailable,
                       ]}
                     >
-                      {s.size}
+                      {sizeName(s.size)}
                     </Text>
                   </Pressable>
                 );
@@ -199,46 +218,135 @@ export default function DressScreen() {
 
             {selectedStock && selectedStock.quantity <= 2 ? (
               <Text style={styles.lowStock}>
-                ⚠️ Only {selectedStock.quantity} left in this size!
+                Only {selectedStock.quantity} left in this size
               </Text>
             ) : null}
           </View>
 
           {product.description ? (
-            <View style={styles.card}>
+            <View style={styles.section}>
               <Text style={styles.sectionTitle}>About this dress</Text>
               <Text style={styles.text}>{product.description}</Text>
             </View>
           ) : null}
+
+          {soldOut ? null : <TryItOn code={product.code} />}
         </View>
+
+        <MoreDresses product={product} />
       </ScrollView>
 
       {/* ---------- Reserve bar (always at the bottom) ---------- */}
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 12 }]}>
-        {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-        <Pressable
+        {notice ? (
+          <Text accessibilityLiveRegion="polite" style={styles.notice}>
+            {notice}
+          </Text>
+        ) : null}
+        <Button
           disabled={!selectedSize}
           onPress={() =>
-            setNotice('Reserve & Try is coming soon. We are building it next! 🛍️')
+            setNotice(
+              `Online reserving is coming soon. For now, visit the shop and ask for code ${product.code}.`,
+            )
           }
-          style={[styles.primaryButton, !selectedSize && styles.buttonDisabled]}
-        >
-          <Text style={styles.primaryButtonText}>
-            {selectedSize
-              ? `Reserve size ${selectedSize} & try in shop`
-              : 'Choose a size to reserve'}
-          </Text>
-        </Pressable>
+          label={
+            soldOut
+              ? 'Sold out'
+              : selectedSize
+                ? `Reserve ${selectedSize === 'FREE' ? 'free size' : `size ${selectedSize}`}`
+                : 'Choose a size to reserve'
+          }
+        />
       </View>
     </View>
   );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.fact}>
+      <Text style={styles.factLabel}>{label}</Text>
+      <Text style={styles.factValue}>{value}</Text>
+    </View>
+  );
+}
+
+// How a customer gets from this screen to the fitting room
+function TryItOn({ code }: { code: string }) {
+  return (
+    <Woven style={styles.tryCard}>
+      <View style={styles.tryBody}>
+        <Text style={styles.tryTitle}>Try it on in the shop</Text>
+        <Text style={styles.tryText}>
+          Visit us and ask our staff for this code, so they can find the dress for
+          you.
+        </Text>
+        <Text style={styles.tryCode}>{code}</Text>
+      </View>
+      <TempleBorder />
+    </Woven>
+  );
+}
+
+// Same category first, then the newest from the rest of the shop to fill the row.
+// Sold-out dresses go last.
+function MoreDresses({ product }: { product: Product }) {
+  const sameCategory = useProducts({ category: product.category.slug, search: '' });
+  const newest = useProducts({ category: '', search: '' });
+
+  const related = sameCategory.data?.pages[0]?.items ?? [];
+  const relatedIds = new Set(related.map((item) => item.id));
+  const others = [
+    ...related,
+    ...(newest.data?.pages[0]?.items ?? []).filter(
+      (item) => !relatedIds.has(item.id),
+    ),
+  ]
+    .filter((item) => item.id !== product.id)
+    .sort((a, b) => Number(isSoldOut(a)) - Number(isSoldOut(b)))
+    .slice(0, 6);
+
+  if (sameCategory.isPending || newest.isPending || others.length === 0) return null;
+
+  return (
+    <View style={styles.more}>
+      <Text accessibilityRole="header" style={styles.moreTitle}>
+        You may also like
+      </Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.moreRow}
+      >
+        {others.map((item) => (
+          <ProductCard
+            key={item.id}
+            product={item}
+            width={150}
+            onPress={() =>
+              router.push({ pathname: '/dresses/[id]', params: { id: item.id } })
+            }
+          />
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+function isSoldOut(product: Product): boolean {
+  return product.stock.every((s) => s.quantity === 0);
+}
+
+function sizeName(size: Size): string {
+  return size === 'FREE' ? 'Free size' : size;
 }
 
 // Opens the phone's share menu (WhatsApp, Viber, SMS…)
 async function shareDress(product: Product) {
   await Share.share({
     message:
-      `👗 ${product.name} (${product.code})\n` +
+      `${product.name} (${product.code})\n` +
       `${formatPrice(product.price)} at DressDrop\n` +
       `Ask for code ${product.code} in the shop!`,
   });
@@ -246,26 +354,31 @@ async function shareDress(product: Product) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-    gap: 12,
+  center: { flex: 1, justifyContent: 'center' },
+  gallery: { backgroundColor: colors.line },
+  saleBadge: {
+    position: 'absolute',
+    left: 0,
+    top: 16,
+    overflow: 'hidden',
+    borderTopRightRadius: 4,
+    borderBottomRightRadius: 4,
+    backgroundColor: colors.zari,
+    color: colors.plum,
+    fontFamily: fonts.bold,
+    fontSize: 15,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
   },
-  bigEmoji: { fontSize: 48 },
-  centerTitle: { fontSize: 20, fontWeight: '600', color: '#1f2937', textAlign: 'center' },
-  centerText: { color: '#6b7280', textAlign: 'center' },
-  errorText: { color: '#b91c1c', textAlign: 'center' },
-  shareIcon: { fontSize: 22 },
-  soldOutImage: { opacity: 0.4 },
-  noImage: { backgroundColor: '#f3f4f6', alignItems: 'center', justifyContent: 'center' },
   dots: {
     position: 'absolute',
-    bottom: 12,
+    bottom: 14,
     alignSelf: 'center',
     flexDirection: 'row',
     gap: 6,
+    borderRadius: 999,
+    backgroundColor: 'rgba(52,16,43,0.55)',
+    padding: 6,
   },
   dot: {
     width: 8,
@@ -273,65 +386,92 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: 'rgba(255,255,255,0.6)',
   },
-  dotActive: { backgroundColor: '#e11d48', width: 20 },
-  details: { padding: 16, gap: 12 },
-  meta: { fontSize: 12, color: '#9ca3af', textTransform: 'uppercase' },
-  name: { fontSize: 26, fontWeight: '700', color: '#1f2937' },
-  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  price: { fontSize: 26, fontWeight: '700', color: '#e11d48' },
-  oldPrice: { fontSize: 16, color: '#9ca3af', textDecorationLine: 'line-through' },
-  saleBadge: {
-    overflow: 'hidden',
-    backgroundColor: '#f59e0b',
-    color: '#ffffff',
-    fontWeight: '700',
-    fontSize: 12,
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+  dotActive: { backgroundColor: colors.zari, width: 20 },
+
+  details: { paddingHorizontal: 16, paddingTop: 22, paddingBottom: 28, gap: 24 },
+  titleBlock: { gap: 8 },
+  name: {
+    fontFamily: fonts.display,
+    fontSize: 30,
+    lineHeight: 36,
+    color: colors.plum,
   },
-  text: { fontSize: 15, color: '#374151', lineHeight: 22 },
-  bold: { fontWeight: '600' },
-  section: { gap: 8 },
-  sectionTitle: { fontSize: 16, fontWeight: '600', color: '#374151' },
-  sizes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  sizeButton: {
-    minWidth: 52,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    backgroundColor: '#ffffff',
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-  },
-  sizeSelected: { backgroundColor: '#e11d48', borderColor: '#e11d48' },
-  sizeUnavailable: { backgroundColor: '#f9fafb', borderColor: '#e5e7eb' },
-  sizeText: { fontSize: 15, fontWeight: '600', color: '#374151' },
-  sizeTextSelected: { color: '#ffffff' },
-  sizeTextUnavailable: { color: '#d1d5db', textDecorationLine: 'line-through' },
-  lowStock: { color: '#d97706', fontWeight: '600' },
-  card: { backgroundColor: '#ffffff', borderRadius: 16, padding: 16, gap: 6 },
-  bottomBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 16,
-    paddingTop: 12,
+  facts: {
     gap: 8,
     borderTopWidth: 1,
-    borderTopColor: '#f3f4f6',
-  },
-  notice: { textAlign: 'center', color: '#4b5563', fontSize: 13 },
-  primaryButton: {
-    backgroundColor: '#e11d48',
-    borderRadius: 14,
+    borderBottomWidth: 1,
+    borderColor: colors.line,
     paddingVertical: 14,
-    paddingHorizontal: 20,
-    alignItems: 'center',
   },
-  buttonDisabled: { backgroundColor: '#d1d5db' },
-  primaryButtonText: { color: '#ffffff', fontSize: 16, fontWeight: '700' },
+  fact: { flexDirection: 'row' },
+  factLabel: {
+    width: 100,
+    fontFamily: fonts.regular,
+    fontSize: 16,
+    color: colors.muted,
+  },
+  factValue: {
+    flex: 1,
+    fontFamily: fonts.semiBold,
+    fontSize: 16,
+    color: colors.plum,
+  },
+  section: { gap: 10 },
+  sectionTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.plum },
+  text: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 25, color: colors.ink },
+  sizes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  sizeButton: {
+    minWidth: 56,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius,
+    backgroundColor: colors.white,
+    paddingHorizontal: 16,
+  },
+  sizeSelected: { backgroundColor: colors.plum, borderColor: colors.plum },
+  sizeUnavailable: { backgroundColor: 'transparent', opacity: 0.6 },
+  sizeText: { fontFamily: fonts.semiBold, fontSize: 16, color: colors.plum },
+  sizeTextSelected: { color: colors.white },
+  sizeTextUnavailable: { color: colors.muted, textDecorationLine: 'line-through' },
+  lowStock: { fontFamily: fonts.semiBold, fontSize: 16, color: colors.roseDark },
+
+  tryCard: { borderRadius: radius },
+  tryBody: { padding: 20, gap: 6 },
+  tryTitle: { fontFamily: fonts.bold, fontSize: 18, color: colors.zari },
+  tryText: {
+    fontFamily: fonts.regular,
+    fontSize: 16,
+    lineHeight: 24,
+    color: 'rgba(255,255,255,0.9)',
+  },
+  tryCode: {
+    marginTop: 6,
+    fontFamily: fonts.display,
+    fontSize: 32,
+    lineHeight: 40,
+    color: colors.white,
+  },
+
+  more: { paddingBottom: 32, gap: 16 },
+  moreTitle: {
+    paddingHorizontal: 16,
+    fontFamily: fonts.display,
+    fontSize: 22,
+    lineHeight: 28,
+    color: colors.plum,
+  },
+  moreRow: { gap: 14, paddingHorizontal: 16 },
+
+  bottomBar: {
+    backgroundColor: colors.white,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    gap: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  notice: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.ink },
 });
