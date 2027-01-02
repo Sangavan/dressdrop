@@ -3,6 +3,7 @@ import {
   statusCodes,
 } from '@react-native-google-signin/google-signin';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -22,7 +23,7 @@ import { TempleBorder } from './TempleBorder';
 import { Woven } from './Woven';
 
 export function UserButton() {
-  const { user, loading, loginWithGoogle, logout } = useAuth();
+  const { user, loading, isStaff, loginWithGoogle, logout } = useAuth();
   const [busy, setBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const insets = useSafeAreaInsets();
@@ -61,7 +62,21 @@ export function UserButton() {
     user.role === 'OWNER' ? 'Owner' : user.role === 'STAFF' ? 'Staff' : null;
 
   return (
-    <>
+    <View style={styles.row}>
+      {isStaff ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add dress"
+          hitSlop={6}
+          onPress={() => router.push('/staff/new')}
+          style={({ pressed }) => [styles.addButton, pressed && styles.addPressed]}
+        >
+          <View style={styles.addCircle}>
+            <Icon name="plus" size={20} />
+          </View>
+        </Pressable>
+      ) : null}
+
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Account: ${displayName}`}
@@ -114,7 +129,7 @@ export function UserButton() {
           </Pressable>
         </View>
       </Modal>
-    </>
+    </View>
   );
 }
 
@@ -156,6 +171,17 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   signInText: { color: colors.white, fontFamily: fonts.bold, fontSize: 15 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  addButton: { borderRadius: 999, backgroundColor: colors.plum, padding: 5 },
+  addPressed: { backgroundColor: colors.rose },
+  addCircle: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+    backgroundColor: colors.zari,
+  },
   avatar: { borderWidth: 2, borderColor: colors.zari },
   initialBox: {
     backgroundColor: colors.rose,

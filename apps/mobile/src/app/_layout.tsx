@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { AuthProvider } from '../auth/AuthProvider';
+import { useAuth } from '../auth/useAuth';
 import { UserButton } from '../components/UserButton';
 import { queryClient } from '../lib/queryClient';
 import { colors, fonts } from '../lib/theme';
@@ -40,26 +41,38 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <StatusBar style="dark" />
-        <Stack
-          screenOptions={{
-            headerTintColor: colors.plum,
-            headerTitleStyle: { fontFamily: fonts.semiBold, fontSize: 18 },
-            headerStyle: { backgroundColor: colors.white },
-            headerShadowVisible: false,
-            contentStyle: { backgroundColor: colors.mist },
-          }}
-        >
-          <Stack.Screen
-            name="index"
-            options={{
-              title: 'DressDrop',
-              headerTitle: () => <Logo />,
-              headerRight: () => <UserButton />,
-            }}
-          />
-        </Stack>
+        <RootStack />
       </AuthProvider>
     </QueryClientProvider>
+  );
+}
+
+function RootStack() {
+  const { isStaff } = useAuth();
+
+  return (
+    <Stack
+      screenOptions={{
+        headerTintColor: colors.plum,
+        headerTitleStyle: { fontFamily: fonts.semiBold, fontSize: 18 },
+        headerStyle: { backgroundColor: colors.white },
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: colors.mist },
+      }}
+    >
+      <Stack.Screen
+        name="index"
+        options={{
+          title: 'DressDrop',
+          headerTitle: () => <Logo />,
+          headerRight: () => <UserButton />,
+        }}
+      />
+      {/* Customers cannot open this screen (the API checks the role too) */}
+      <Stack.Protected guard={isStaff}>
+        <Stack.Screen name="staff/new" options={{ title: 'Add a dress' }} />
+      </Stack.Protected>
+    </Stack>
   );
 }
 

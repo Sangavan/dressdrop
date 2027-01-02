@@ -3,6 +3,8 @@ import { colors } from '../lib/theme';
 
 const symbols = {
   search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
+  plus: { ios: 'plus', android: 'add', web: 'add' },
+  minus: { ios: 'minus', android: 'remove', web: 'remove' },
   close: { ios: 'xmark', android: 'close', web: 'close' },
   share: { ios: 'square.and.arrow.up', android: 'share', web: 'share' },
   logout: {

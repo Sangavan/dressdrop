@@ -1,6 +1,11 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { api } from './api';
-import type { Category, Product, ProductList } from './types';
+import type { Category, NewProduct, Product, ProductList } from './types';
 
 const PAGE_SIZE = 12;
 
@@ -42,5 +47,22 @@ export function useProduct(id: string) {
   return useQuery({
     queryKey: ['product', id],
     queryFn: () => api<Product>(`/products/${encodeURIComponent(id)}`),
+  });
+}
+
+// Staff: add a dress, then refresh the lists so it shows up straight away
+export function useCreateProduct() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (product: NewProduct) =>
+      api<Product>('/products', {
+        method: 'POST',
+        body: JSON.stringify(product),
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['products'] });
+      void queryClient.invalidateQueries({ queryKey: ['categories'] });
+    },
   });
 }
