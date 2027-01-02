@@ -360,3 +360,10 @@ Authorization: Bearer {{token}}
 {
   "price": 5500
 }
+
+### 41. Upload signature as STAFF/OWNER → 200
+POST {{baseUrl}}/uploads/signature
+Authorization: Bearer {{token}}
+
+### 42. Upload signature without login → 401
+POST {{baseUrl}}/uploads/signature
