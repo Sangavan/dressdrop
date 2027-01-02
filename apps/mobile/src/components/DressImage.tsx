@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet, View, processColor } from 'react-native';
+import { cldImage, IMAGE_SIZES } from '../lib/image';
 import { colors } from '../lib/theme';
 import { TempleBorder } from './TempleBorder';
 
@@ -9,10 +10,17 @@ type DressImageProps = {
   name: string;
   color?: string | null;
   faded?: boolean;
+  width?: number; // how wide a photo to download, see IMAGE_SIZES
 };
 
 // Fills its parent. No photo, or a broken link → folded cloth in the dress colour.
-export function DressImage({ url, name, color, faded }: DressImageProps) {
+export function DressImage({
+  url,
+  name,
+  color,
+  faded,
+  width = IMAGE_SIZES.card,
+}: DressImageProps) {
   const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
 
   if (!url || url === brokenUrl) {
@@ -38,7 +46,7 @@ export function DressImage({ url, name, color, faded }: DressImageProps) {
 
   return (
     <Image
-      source={{ uri: url }}
+      source={{ uri: cldImage(url, width) }}
       accessibilityLabel={name}
       style={[styles.photo, faded && styles.faded]}
       contentFit="cover"

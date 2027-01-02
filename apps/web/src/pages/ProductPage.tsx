@@ -7,6 +7,7 @@ import { Price } from '../components/Price';
 import { ProductCard } from '../components/ProductCard';
 import { ApiError } from '../lib/api';
 import { discountPercent, formatPrice } from '../lib/format';
+import { IMAGE_SIZES } from '../lib/image';
 import { useProduct, useProducts } from '../lib/queries';
 import { useTitle } from '../lib/useTitle';
 import type { Product, Size } from '../types';
@@ -97,6 +98,7 @@ function ProductDetails({ id }: { id: string }) {
               alt={product.name}
               color={product.color}
               eager
+              width={IMAGE_SIZES.large}
               className={soldOut ? 'opacity-50 grayscale' : ''}
             />
             {discount && !soldOut ? (
@@ -121,7 +123,12 @@ function ProductDetails({ id }: { id: string }) {
                       : 'border-transparent opacity-75 hover:opacity-100'
                   }`}
                 >
-                  <DressImage url={image.url} alt="" color={product.color} />
+                  <DressImage
+                    url={image.url}
+                    alt=""
+                    color={product.color}
+                    width={IMAGE_SIZES.preview}
+                  />
                 </button>
               ))}
             </div>

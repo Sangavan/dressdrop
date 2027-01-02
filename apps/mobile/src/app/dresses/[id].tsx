@@ -22,6 +22,7 @@ import { TempleBorder } from '../../components/TempleBorder';
 import { Woven } from '../../components/Woven';
 import { ApiError } from '../../lib/api';
 import { discountPercent, formatPrice } from '../../lib/format';
+import { IMAGE_SIZES } from '../../lib/image';
 import { useProduct, useProducts } from '../../lib/queries';
 import { colors, fonts, radius } from '../../lib/theme';
 import type { Product, Size } from '../../lib/types';
@@ -124,6 +125,7 @@ export default function DressScreen() {
                 <View style={photoSize}>
                   <DressImage
                     url={item.url}
+                    width={IMAGE_SIZES.large}
                     name={product.name}
                     color={product.color}
                     faded={soldOut}
