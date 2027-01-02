@@ -33,6 +33,14 @@
       ],
       "expo-secure-store",
       "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "DressDrop uses the camera so shop staff can take photos of dresses.",
+          "photosPermission": "DressDrop opens your photos so shop staff can add pictures of dresses.",
+          "microphonePermission": false
+        }
+      ],
       "@react-native-google-signin/google-signin"
     ],
     "experiments": {
