@@ -4,6 +4,7 @@ const paths = {
   search: <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 4 4" />,
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
+  close: <path d="m6 6 12 12M18 6 6 18" />,
   back: <path d="M19 12H5m6-6-6 6 6 6" />,
   logout: <path d="M14 4H5v16h9M10 12h11m-4-4 4 4-4 4" />,
   chevron: <path d="m6 9 6 6 6-6" />,
