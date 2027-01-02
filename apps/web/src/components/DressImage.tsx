@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { cldImage, IMAGE_SIZES } from '../lib/image';
 
 type DressImageProps = {
   url: string | undefined;
@@ -6,10 +7,18 @@ type DressImageProps = {
   color?: string | null;
   className?: string;
   eager?: boolean;
+  width?: number; // how wide a photo to download, see IMAGE_SIZES
 };
 
 // The dress photo. No photo, or a broken link → folded cloth in the dress colour.
-export function DressImage({ url, alt, color, className = '', eager }: DressImageProps) {
+export function DressImage({
+  url,
+  alt,
+  color,
+  className = '',
+  eager,
+  width = IMAGE_SIZES.card,
+}: DressImageProps) {
   const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
 
   if (!url || url === brokenUrl) {
@@ -31,7 +40,7 @@ export function DressImage({ url, alt, color, className = '', eager }: DressImag
 
   return (
     <img
-      src={url}
+      src={cldImage(url, width)}
       alt={alt}
       loading={eager ? 'eager' : 'lazy'}
       onError={() => setBrokenUrl(url)}

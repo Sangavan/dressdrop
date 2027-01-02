@@ -1,4 +1,5 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { IMAGE_SIZES } from '../lib/image';
 import { MAX_PHOTO_MB, MAX_PHOTOS, uploadPhoto } from '../lib/upload';
 import { DressImage } from './DressImage';
 import { Icon } from './Icon';
@@ -113,7 +114,11 @@ export function PhotoUploader({
               key={url}
               className="relative aspect-[3/4] overflow-hidden rounded-md bg-line"
             >
-              <DressImage url={url} alt={`Photo ${index + 1}`} />
+              <DressImage
+                url={url}
+                alt={`Photo ${index + 1}`}
+                width={IMAGE_SIZES.preview}
+              />
               {index === 0 ? (
                 <span className="absolute bottom-1.5 left-1.5 rounded-md bg-plum px-2 py-0.5 text-sm font-semibold text-white">
                   Main

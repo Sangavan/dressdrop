@@ -3,6 +3,7 @@ import { DressImage } from '../components/DressImage';
 import { Message } from '../components/Message';
 import { ProductCard } from '../components/ProductCard';
 import { formatPrice } from '../lib/format';
+import { IMAGE_SIZES } from '../lib/image';
 import { useCategories, useProducts } from '../lib/queries';
 import { useTitle } from '../lib/useTitle';
 import type { Category, Product } from '../types';
@@ -286,6 +287,7 @@ function PhotoLink({
           alt=""
           color={product?.color}
           eager={eager}
+          width={eager ? IMAGE_SIZES.large : IMAGE_SIZES.card}
           className="transition duration-500 group-hover:scale-[1.04]"
         />
       </div>

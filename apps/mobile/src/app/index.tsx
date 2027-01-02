@@ -20,6 +20,7 @@ import { ProductCard } from '../components/ProductCard';
 import { TempleBorder } from '../components/TempleBorder';
 import { Woven } from '../components/Woven';
 import { formatPrice } from '../lib/format';
+import { IMAGE_SIZES } from '../lib/image';
 import { useCategories, useProducts } from '../lib/queries';
 import { colors, fonts, radius } from '../lib/theme';
 import type { Category, Product } from '../lib/types';
@@ -287,6 +288,7 @@ function Hero({ products, loading }: { products: Product[]; loading: boolean }) 
               product={first}
               onPress={() => openDress(first.id)}
               style={styles.collageBig}
+              photoWidth={IMAGE_SIZES.large}
             />
             {others.length > 0 ? (
               <View style={styles.collageSide}>

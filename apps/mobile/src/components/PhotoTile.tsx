@@ -17,10 +17,18 @@ type PhotoTileProps = {
   product?: Product;
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
+  photoWidth?: number;
 };
 
 // A photo you can tap, with its name written over the bottom
-export function PhotoTile({ title, note, product, onPress, style }: PhotoTileProps) {
+export function PhotoTile({
+  title,
+  note,
+  product,
+  onPress,
+  style,
+  photoWidth,
+}: PhotoTileProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -33,6 +41,7 @@ export function PhotoTile({ title, note, product, onPress, style }: PhotoTilePro
           url={product?.images[0]?.url}
           name={title}
           color={product?.color}
+          width={photoWidth}
         />
       </View>
       <Image
