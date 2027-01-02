@@ -2,6 +2,8 @@ import { GoogleLogin } from '@react-oauth/google';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../auth/useAuth';
+import { AccountMenu } from './AccountMenu';
+import { Icon } from './Icon';
 
 export function UserMenu() {
   const { user, loading, isStaff, loginWithGoogle, logout } = useAuth();
@@ -9,13 +11,13 @@ export function UserMenu() {
 
   // Checking a saved login...
   if (loading) {
-    return <div className="h-9 w-36 animate-pulse rounded-full bg-gray-200" />;
+    return <div className="h-10 w-28 animate-pulse rounded-full bg-line" />;
   }
 
   // Not logged in → show the Google button
   if (!user) {
     return (
-      <div className="flex flex-col items-end gap-1">
+      <div className="relative flex min-h-10 shrink-0 items-center">
         <GoogleLogin
           onSuccess={async (response) => {
             if (!response.credential) {
@@ -30,58 +32,38 @@ export function UserMenu() {
             }
           }}
           onError={() => setError('Google login was cancelled or failed')}
-          shape="pill"
-          size="medium"
-          text="continue_with"
+          size="large"
+          text="signin"
         />
-        {error ? <p className="text-xs text-red-600">{error}</p> : null}
+        {error ? (
+          <p
+            role="alert"
+            className="absolute right-0 top-full mt-2 w-60 rounded-md bg-rose-dark p-3 text-sm text-white shadow-lg"
+          >
+            {error}
+          </p>
+        ) : null}
       </div>
     );
   }
 
-  // Logged in → staff link, photo, name, role, Log out
-  const displayName = user.name ?? user.email;
-
+  // Logged in → staff button and the account menu
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex shrink-0 items-center gap-1.5 sm:gap-4">
       {isStaff ? (
         <Link
           to="/staff/new"
-          className="rounded-full bg-rose-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-rose-700"
+          aria-label="Add dress"
+          className="group flex h-12 items-center gap-2.5 rounded-full bg-plum p-1.5 font-bold text-white shadow-lg shadow-plum/25 transition hover:-translate-y-0.5 hover:bg-rose sm:pr-5"
         >
-          ➕ Add dress
+          <span className="flex size-9 items-center justify-center rounded-full bg-zari text-plum transition-transform duration-300 group-hover:rotate-90">
+            <Icon name="plus" />
+          </span>
+          <span className="hidden sm:inline">Add dress</span>
         </Link>
       ) : null}
 
-      {user.avatarUrl ? (
-        <img
-          src={user.avatarUrl}
-          alt={displayName}
-          referrerPolicy="no-referrer"
-          className="h-9 w-9 rounded-full object-cover"
-        />
-      ) : (
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-100 font-semibold text-rose-700">
-          {displayName.charAt(0).toUpperCase()}
-        </div>
-      )}
-
-      <div className="hidden text-right sm:block">
-        <p className="text-sm font-medium text-gray-800">{displayName}</p>
-        {user.role !== 'CUSTOMER' ? (
-          <p className="text-xs text-rose-600">
-            {user.role === 'OWNER' ? '👑 Owner' : '👔 Staff'}
-          </p>
-        ) : null}
-      </div>
-
-      <button
-        type="button"
-        onClick={logout}
-        className="rounded-full border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100"
-      >
-        Log out
-      </button>
+      <AccountMenu user={user} onLogout={logout} />
     </div>
   );
 }

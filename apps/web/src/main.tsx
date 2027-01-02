@@ -16,7 +16,7 @@ if (!googleClientId) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <GoogleOAuthProvider clientId={googleClientId}>
+    <GoogleOAuthProvider clientId={googleClientId} locale="en">
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <AuthProvider>
